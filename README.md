@@ -1,7 +1,6 @@
 # MeetingAI backend (FastAPI)
 
 Audio or transcript in -> transcript, summary, decisions, tasks with owners, minutes, optional translation.
-**Mobile developers: read [`API.md`](API.md)** (contract, error codes, Android setup).
 
 ## Pipeline
 `ffmpeg` (mono 16 kHz, 15-min segments) -> Whisper (speech-to-text, language auto-detected) -> LLM (one validated JSON:
