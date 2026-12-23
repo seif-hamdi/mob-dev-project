@@ -13,6 +13,7 @@ class Job:
     id: str
     status: Status = Status.queued
     stage: str | None = None
+    progress: float = 0.0
     error: str | None = None
     error_code: str | None = None
     result: MeetingResult | None = None
@@ -22,6 +23,7 @@ class Job:
             id=self.id,
             status=self.status,
             stage=self.stage,
+            progress=self.progress,
             error=self.error,
             error_code=self.error_code,
             result=self.result,

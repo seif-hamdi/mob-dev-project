@@ -1,0 +1,93 @@
+{
+ "version": 1,
+ "frameSize": 640,
+ "columns": 6,
+ "clips": {
+  "idle": {
+   "file": "idle.webp",
+   "frames": 24,
+   "fps": 8,
+   "loop": true,
+   "columns": 6,
+   "frameSize": 640
+  },
+  "listen": {
+   "file": "listen.webp",
+   "frames": 24,
+   "fps": 16,
+   "loop": true,
+   "columns": 6,
+   "frameSize": 640
+  },
+  "think": {
+   "file": "think.webp",
+   "frames": 24,
+   "fps": 10,
+   "loop": true,
+   "columns": 6,
+   "frameSize": 640
+  },
+  "error": {
+   "file": "error.webp",
+   "frames": 24,
+   "fps": 10,
+   "loop": true,
+   "columns": 6,
+   "frameSize": 640
+  },
+  "wave": {
+   "file": "wave.webp",
+   "frames": 24,
+   "fps": 15,
+   "loop": false,
+   "columns": 6,
+   "frameSize": 640
+  },
+  "tap": {
+   "file": "tap.webp",
+   "frames": 18,
+   "fps": 20,
+   "loop": false,
+   "columns": 6,
+   "frameSize": 640
+  },
+  "poke": {
+   "file": "poke.webp",
+   "frames": 12,
+   "fps": 12,
+   "loop": false,
+   "columns": 6,
+   "frameSize": 640
+  },
+  "celebrate": {
+   "file": "celebrate.webp",
+   "frames": 30,
+   "fps": 16,
+   "loop": false,
+   "columns": 6,
+   "frameSize": 640
+  },
+  "spin": {
+   "file": "spin.webp",
+   "frames": 12,
+   "fps": 0,
+   "loop": true,
+   "columns": 6,
+   "frameSize": 640
+  }
+ },
+ "hit": {
+  "body": [
+   0.27,
+   0.16,
+   0.79,
+   0.84
+  ],
+  "eyes": [
+   0.3,
+   0.25,
+   0.68,
+   0.5
+  ]
+ }
+}
