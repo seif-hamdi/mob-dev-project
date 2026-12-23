@@ -7,7 +7,7 @@ The project has two parts that talk to each other over HTTP:
 - **Backend** (this folder): a FastAPI service that runs speech-to-text with Whisper and the analysis with an LLM.
 - **Mobile app** (`mobile/`): a Flutter app called **Rembo**, named after its tape-recorder mascot.
 
-Developed by Seifeddine Hamdi, Aziza Bellanes and Mohamed Yassin Ghaoui.
+Developed by **Seifeddine Hamdi**, **Aziza Bellanes** and **Mohamed Yassin Ghaoui**.
 
 ## Demo
  (also on [Google Drive](https://drive.google.com/file/d/1hl_CwiMIUNzH8zvV1sWE2gxfM07YspxF/view?usp=sharing))
