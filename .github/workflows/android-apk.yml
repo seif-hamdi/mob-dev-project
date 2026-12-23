@@ -1,0 +1,36 @@
+# Builds an installable Android APK of the Flutter app (folder mobile/), so it can be
+# tried on a phone without installing Flutter. Run it from the Actions tab
+# (Run workflow), then download "rembo-apk" at the bottom of the finished run.
+name: Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['mobile/**', '.github/workflows/android-apk.yml']
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter test
+      # Signed with the fixed test key in mobile/android/app/rembo-test.jks, so every
+      # new APK installs over the previous one and keeps the saved meetings.
+      - run: flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rembo-apk
+          path: mobile/build/app/outputs/flutter-apk/app-release.apk
