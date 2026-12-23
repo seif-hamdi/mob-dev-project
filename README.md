@@ -1,6 +1,6 @@
 # MeetingAI backend (FastAPI)
 
-Audio or transcript in -> transcript, summary, decisions, tasks with owners, minutes, optional translation.
+Audio, a transcript file (.txt, .md, .srt, .vtt) or pasted text in -> transcript, summary, decisions, tasks with owners, minutes, optional translation.
 
 ## Pipeline
 `ffmpeg` (mono 16 kHz, 15-min segments) -> Whisper (speech-to-text, language auto-detected) -> LLM (one validated JSON:

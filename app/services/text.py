@@ -37,3 +37,30 @@ def segments_from_text(text: str, max_len: int = 280) -> list[Segment]:
         if current:
             out.append(current)
     return [Segment(text=line) for line in out]
+
+
+def decode_text(raw: bytes) -> str:
+    """Bytes of a transcript file -> text. Handles the encodings people really have: UTF-8 (with or without BOM),
+    UTF-16 (Windows Notepad's "Unicode") and, as a last resort, Windows-1252 (old French files)."""
+    if raw.startswith((b"\xff\xfe", b"\xfe\xff")):
+        return raw.decode("utf-16", errors="replace")
+    try:
+        return raw.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return raw.decode("cp1252", errors="replace")
+
+
+_CUE_TIME = re.compile(r"^\s*(\d{1,2}:)?\d{1,2}:\d{2}[.,]\d{1,3}\s*-->\s*(\d{1,2}:)?\d{1,2}:\d{2}[.,]\d{1,3}.*$")
+
+
+def subtitle_to_text(text: str) -> str:
+    """.srt / .vtt subtitles -> plain lines: drops the WEBVTT header, cue numbers, time ranges and <tags>."""
+    lines = []
+    for line in text.splitlines():
+        stripped = line.strip()
+        if not stripped or stripped.upper().startswith(("WEBVTT", "NOTE")) or stripped.isdigit():
+            continue
+        if _CUE_TIME.match(stripped):
+            continue
+        lines.append(re.sub(r"<[^>]+>", "", stripped))
+    return "\n".join(lines)

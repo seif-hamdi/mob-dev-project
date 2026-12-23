@@ -10,10 +10,12 @@ from .config import settings
 from .pipeline import JobRequest, new_workdir, run_job
 from .schemas import JobView
 from .services.languages import SUPPORTED
+from .services.text import decode_text, subtitle_to_text
 
 app = FastAPI(title="MeetingAI API", version="0.2.0")
 
 TEXT_EXT = {".txt", ".md"}
+SUBTITLE_EXT = {".srt", ".vtt"}
 BLOCK = 1024 * 1024
 
 
@@ -66,8 +68,10 @@ async def create_meeting(
         if file is not None:
             dest = workdir / f"upload{Path(file.filename or '').suffix.lower() or '.bin'}"
             await save_upload(file, dest)
-            if dest.suffix in TEXT_EXT:
-                text = dest.read_text(encoding="utf-8", errors="replace")
+            if dest.suffix in TEXT_EXT | SUBTITLE_EXT:
+                text = decode_text(dest.read_bytes())
+                if dest.suffix in SUBTITLE_EXT:
+                    text = subtitle_to_text(text)
             else:
                 audio_path = dest
     except Exception:
