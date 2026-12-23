@@ -31,6 +31,13 @@ app/services/      audio, transcription, analysis, translation, minutes, languag
 tests/             pytest
 ```
 
+## Result fields
+Besides `transcript` (one string), `decisions` (strings) and `tasks[].description/owner/due`, the result also has:
+- `segments`: `[{start, end, text}]`, the transcript line by line (times in seconds when it came from audio, `null` for text imports)
+- `decision_details`: `[{text, quote, segment, start}]`; `tasks[]` also carry `quote`, `segment`, `start`. `quote` is copied from the transcript, `segment` is its index in `segments`, `start` its time
+- `participants`, `open_questions`, `duration`
+- on the job itself: `progress` (0..1) next to `stage`
+
 ## Known limits
 - Jobs live in memory (last 200 kept): the app must store results itself.
 - No user accounts. Set `API_KEY` before exposing the server beyond your own network.
