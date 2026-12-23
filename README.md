@@ -10,8 +10,10 @@ The project has two parts that talk to each other over HTTP:
 Developed by Seifeddine Hamdi, Aziza Bellanes and Mohamed Yassin Ghaoui.
 
 ## Demo
+ (also on [Google Drive](https://drive.google.com/file/d/1hl_CwiMIUNzH8zvV1sWE2gxfM07YspxF/view?usp=sharing))
 
-[▶ Watch the demo video](docs/demo/demo.mp4) (also on [Google Drive](https://drive.google.com/file/d/1hl_CwiMIUNzH8zvV1sWE2gxfM07YspxF/view?usp=sharing))
+https://github.com/user-attachments/assets/ff66d9c8-2bbe-4af5-8e6c-e896d70f47da
+
 
 ## Screenshots
 
