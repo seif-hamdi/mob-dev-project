@@ -133,9 +133,12 @@ Plain `http://` addresses are allowed in the Android build. Leave the field empt
 
 The workflow in `.github/workflows/android-apk.yml` builds the APK on GitHub.
 
-1. Open the **Actions** tab, choose **Android APK** and click **Run workflow** (it also runs when `mobile/` changes on `main`).
-2. When the run is green, open it and download **rembo-apk** at the bottom of the page. Unzip it to get `app-release.apk`.
-3. Copy `app-release.apk` to the phone and open it. Android asks once to allow installing apps from this source.
+**Download it:** open the repository's **Releases** page and take `rembo.apk` from the release called **Latest Android APK**. Every build on `main` replaces it, so it always matches the newest code.
+
+1. On the phone, open the Releases page, download `rembo.apk` and open it. Android asks once to allow installing apps from this source.
+2. To build it yourself, open the **Actions** tab, choose **Android APK** and click **Run workflow**. It also runs by itself whenever `mobile/` changes on `main`. A finished run keeps the file as the `rembo-apk` artifact at the bottom of the run page (a zip containing `app-release.apk`).
+
+Only builds on `main` update the Release; builds on other branches stay in Actions.
 
 The APK is signed with a fixed **test** key, `mobile/android/app/rembo-test.jks`, committed on purpose. Because every build uses the same key, a new APK installs over the previous one and keeps the saved meetings. It is meant for testing, not for publishing on the Play Store, where you would create your own private key.
 
