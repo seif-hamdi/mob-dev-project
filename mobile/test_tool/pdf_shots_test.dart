@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rembo/data/models.dart';
 import 'package:rembo/features/report/report_pdf.dart';
@@ -8,6 +9,16 @@ import 'package:rembo/features/report/report_pdf.dart';
 /// PDF_DIR=/tmp/pdfs flutter test test_tool/pdf_shots_test.dart
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  // The Arabic report draws its text with Flutter's text engine, which needs the app's fonts.
+  setUpAll(() async {
+    for (final (family, asset) in [
+      ('Archivo', 'assets/fonts/Archivo.ttf'),
+      ('NotoSansArabic', 'assets/fonts/NotoSansArabic-Regular.ttf'),
+    ]) {
+      final l = FontLoader(family)..addFont(rootBundle.load(asset));
+      await l.load();
+    }
+  });
   final dir = Platform.environment['PDF_DIR'];
 
   final short = Meeting(
@@ -81,8 +92,42 @@ void main() {
     transcript: const [Segment(30, 'هل يمكننا إطلاق النسخة في الأسبوع الأول؟'), Segment(54, 'بصراحة لا، نظام الدفع غير مستقر بعد.')],
   );
 
+
+  // An English recording reported in Arabic: Arabic text mixed with English quotes,
+  // Latin names, numbers and deadlines the server left in English.
+  final mixed = Meeting(
+    id: 'x',
+    title: 'Testing english meeting',
+    date: DateTime(2026, 12, 23),
+    durationSec: 149,
+    cassette: Cassette.teal,
+    language: 'ar',
+    participants: const ['Amira', 'Karim', 'Lina', 'Sami', 'Sammy'],
+    summary:
+        'بدأ الاجتماع بتحية أميرة وتأكيد حضور كريم ولينا وسامي. تمت مناقشة حالة التطبيق حيث يعمل تسجيل الدخول والتصميم، لكن صفحة الدفع لا تعمل على الهواتف القديمة. قرر الفريق نقل موعد الغداء إلى 4 يناير وتحديد موعد لإصلاح صفحة الدفع بحلول الأربعاء. تمت طرح أسئلة حول تمويل الإعلانات وإصدار نسخة iPhone، وتم الاتفاق على عقد اجتماع أسبوعي كل ثلاثاء الساعة 10 صباحًا حتى موعد الغداء.',
+    decisions: const [
+      Decision('تم الاتفاق على نقل موعد الغداء إلى 4 يناير',
+          start: 23, quote: 'We agreed to decided move the lunch from 28 December to January 4th.'),
+      Decision('تم اتخاذ قرار بعدم تضمين الوضع الداكن في النسخة الأولى',
+          start: 41, quote: 'Okay, then decision made. Most students who tested the app asked for a dark mode.'),
+      Decision('تم الاتفاق على عقد اجتماع كل ثلاثاء الساعة 10 صباحًا حتى موعد الغداء',
+          start: 85, quote: 'We decided to meet every Tuesday at 10 until the lunch'),
+    ],
+    tasks: const [
+      TaskItem(text: 'إصلاح صفحة الدفع بحلول الأربعاء', owner: 'Karim', due: 'Wednesday', start: 32),
+      TaskItem(text: 'إرسال فيديو الإطلاق للجميع بحلول الخميس', owner: 'Lina', due: 'Thursday', start: 52),
+      TaskItem(text: 'كتابة دليل المستخدم قبل الجمعة', owner: 'Sammy', due: 'Friday', start: 62),
+      TaskItem(text: 'حجز القاعة للعرض', start: 74),
+    ],
+    transcript: const [
+      Segment(0, 'Good morning everyone! Did Amira, Karim, Lina and Sami join? Are you there?'),
+      Segment(7, 'Yes we are. Okay so, where are we with the app? Karim, the login works and the design is finished.'),
+      Segment(23, 'We agreed to move the lunch from 28 December to January 4th.'),
+    ],
+  );
+
   test('sample reports build', () async {
-    for (final (name, m) in [('short', short), ('long', long), ('ar', ar)]) {
+    for (final (name, m) in [('short', short), ('long', long), ('ar', ar), ('ar-mixed', mixed)]) {
       final bytes = await buildReportPdf(m, includeTranscript: true);
       expect(String.fromCharCodes(bytes.take(4)), '%PDF');
       if (dir != null) File('$dir/$name.pdf').writeAsBytesSync(bytes);

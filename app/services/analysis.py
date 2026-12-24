@@ -20,7 +20,7 @@ Reply with ONE JSON object and nothing else:
   "key_points": ["main topics discussed"],
   "participants": ["names of people who spoke or were named"],
   "decisions": [{"text": "...", "quote": "words copied from the transcript", "segment": 12}],
-  "tasks": [{"description": "...", "owner": "name or null", "due": "deadline as said, or null",
+  "tasks": [{"description": "...", "owner": "name or null", "due": "deadline as said (weekday, date or relative, e.g. Friday), or null",
              "quote": "words copied from the transcript", "segment": 12}],
   "open_questions": ["questions left unanswered"]
 }
@@ -41,7 +41,9 @@ def _system(target: str | None) -> str:
     if target:
         rule = (
             f"Write every text field (title, summary, key_points, decisions, task descriptions, due) in "
-            f"{english_name(target)}, translating from the transcript language when needed."
+            f"{english_name(target)}, translating from the transcript language when needed. "
+            f"This includes \"due\": translate weekdays, months and words like tomorrow or next week "
+            f"(\"Friday\" becomes its {english_name(target)} word). Only names of people stay unchanged."
         )
     else:
         rule = "Write every text field in the SAME language as the transcript."
