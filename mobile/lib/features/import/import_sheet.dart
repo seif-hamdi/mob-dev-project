@@ -101,11 +101,13 @@ class _ImportSheetState extends ConsumerState<ImportSheet> {
 
   Future<void> _start() async {
     final f = _file;
-    final path = f == null ? '' : await _localPath(f);
+    final path = f == null || kIsWeb ? '' : await _localPath(f);
+    if (!mounted) return;
     final id = await ref.read(meetingActionsProvider).startImport(ImportRequest(
           kind: _kind!,
           path: path,
           fileName: f?.name ?? 'pasted.txt',
+          readFileBytes: kIsWeb ? f?.readAsBytes : null,
           text: _pasted,
           autoTitle: _name.text.trim() == _suggested,
           name: _name.text.trim().isEmpty ? 'Untitled meeting' : _name.text.trim(),
@@ -123,7 +125,6 @@ class _ImportSheetState extends ConsumerState<ImportSheet> {
   /// In that case copy the bytes into the app's own folder so the rest of the
   /// app (playback, upload) can work with a plain path.
   Future<String> _localPath(PlatformFile f) async {
-    if (kIsWeb) return f.name; // browsers have no file paths; demo mode only
     if (f.path != null) return f.path!;
     final dir = await getApplicationDocumentsDirectory();
     final out = File('${dir.path}/${DateTime.now().millisecondsSinceEpoch}_${f.name}');

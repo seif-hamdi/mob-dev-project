@@ -1,3 +1,4 @@
+import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -6,13 +7,29 @@ from ..config import settings
 from ..errors import AudioError
 
 
+def _find_ffmpeg() -> str | None:
+    executable = shutil.which("ffmpeg")
+    if executable or os.name != "nt":
+        return executable
+
+    # A terminal opened before WinGet installed ffmpeg still has the old PATH.
+    local = os.environ.get("LOCALAPPDATA")
+    if local:
+        packages = Path(local) / "Microsoft" / "WinGet" / "Packages"
+        for candidate in packages.glob("Gyan.FFmpeg.Essentials_*/ffmpeg-*/bin/ffmpeg.exe"):
+            if candidate.is_file():
+                return str(candidate)
+    return None
+
+
 def prepare_audio(src: Path, workdir: Path) -> list[Path]:
     """Convert any audio/video file to small mono 16 kHz mp3 segments (what Whisper needs)."""
-    if not shutil.which("ffmpeg"):
+    executable = _find_ffmpeg()
+    if not executable:
         raise AudioError("ffmpeg is not installed on the server")
     pattern = workdir / "part_%03d.mp3"
     cmd = [
-        "ffmpeg",
+        executable,
         "-y",
         "-loglevel",
         "error",

@@ -121,7 +121,7 @@ class MeetingActions {
       status: MeetingStatus.processing,
       progress: 0.02,
       step: 'Upload',
-      audioPath: req.kind == ImportKind.audio ? req.path : null,
+      audioPath: req.kind == ImportKind.audio && req.path.isNotEmpty ? req.path : null,
     ));
     _requests[id] = req;
     unawaited(_ref.read(analysisServiceProvider).run(id, req));
