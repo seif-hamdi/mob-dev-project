@@ -1,13 +1,54 @@
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
 import 'package:rembo/core/format.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rembo/data/analysis_service.dart';
 import 'package:rembo/data/database.dart';
 import 'package:rembo/data/drift_repository.dart';
 import 'package:rembo/data/models.dart';
+import 'package:rembo/data/repository.dart';
 import 'package:rembo/data/sample_data.dart';
 import 'package:rembo/data/server_analysis_service.dart';
 
 void main() {
+  test('uploads a browser file without a native path', () async {
+    final meeting = sampleMeetings(DateTime(2026, 12, 22)).first;
+    final repo = InMemoryMeetingRepository([meeting]);
+    final dio = Dio();
+    addTearDown(() => dio.close());
+    FormData? upload;
+    dio.interceptors.add(InterceptorsWrapper(onRequest: (options, handler) {
+      if (options.method == 'POST') {
+        upload = options.data as FormData;
+        handler.resolve(Response(requestOptions: options, data: {'id': 'job'}));
+      } else {
+        handler.resolve(Response(requestOptions: options, data: {
+          'status': 'done',
+          'result': {'summary': 'Processed'},
+        }));
+      }
+    }));
+    final service = ServerAnalysisService(repo, dio, pollEvery: Duration.zero);
+    final bytes = Uint8List.fromList([1, 2, 3]);
+
+    await service.run(meeting.id, ImportRequest(
+      kind: ImportKind.audio,
+      path: '',
+      fileName: 'meeting.wav',
+      name: meeting.title,
+      cassette: meeting.cassette,
+      readFileBytes: () async => bytes,
+    ));
+
+    final file = upload!.files.single;
+    expect(file.key, 'file');
+    expect(file.value.filename, 'meeting.wav');
+    expect(await file.value.finalize().expand((chunk) => chunk).toList(), bytes);
+    expect((await repo.watch(meeting.id).first)?.summary, 'Processed');
+  });
+
   group('DriftMeetingRepository', () {
     late AppDatabase db;
     late DriftMeetingRepository repo;

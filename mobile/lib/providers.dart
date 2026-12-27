@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'data/analysis_service.dart';
 import 'data/models.dart';
+import 'data/recording_file.dart' if (dart.library.js_interop) 'data/recording_file_web.dart';
 import 'data/repository.dart';
 import 'data/sample_data.dart';
 import 'data/server_analysis_service.dart';
@@ -121,7 +122,7 @@ class MeetingActions {
       status: MeetingStatus.processing,
       progress: 0.02,
       step: 'Upload',
-      audioPath: req.kind == ImportKind.audio ? req.path : null,
+      audioPath: req.kind == ImportKind.audio && req.path.isNotEmpty ? req.path : null,
     ));
     _requests[id] = req;
     unawaited(_ref.read(analysisServiceProvider).run(id, req));
@@ -144,7 +145,13 @@ class MeetingActions {
     unawaited(_ref.read(analysisServiceProvider).run(id, req));
   }
 
-  Future<void> delete(String id) => _repo.delete(id);
+  Future<void> delete(String id) async {
+    final meeting = await _repo.watch(id).first;
+    await _repo.delete(id);
+    _requests.remove(id);
+    final path = meeting?.audioPath;
+    if (path != null) await discardRecording(path);
+  }
 
   /// Fills an empty app with the demo meetings (for trying it out).
   Future<void> loadSamples() async {
@@ -212,7 +219,7 @@ class PlaybackController extends Notifier<PlaybackState> {
     try {
       final p = AudioPlayer();
       _player = p;
-      final d = await p.setFilePath(audioPath);
+      final d = audioPath.startsWith('blob:') ? await p.setUrl(audioPath) : await p.setFilePath(audioPath);
       if (d != null) state = state.copyWith(duration: d.inMilliseconds / 1000);
       await p.seek(Duration(milliseconds: (start * 1000).round()));
       _subs.add(p.positionStream.listen((pos) {

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'models.dart';
 import 'repository.dart';
@@ -14,6 +15,7 @@ class ImportRequest {
     required this.name,
     required this.cassette,
     this.sizeBytes,
+    this.readFileBytes,
     this.targetLanguage,
     this.text,
     this.autoTitle = false,
@@ -24,6 +26,10 @@ class ImportRequest {
   final String name;
   final Cassette cassette;
   final int? sizeBytes;
+
+  /// Reads a browser-selected file, which has no native path. Can be called
+  /// again when retrying the upload.
+  final Future<Uint8List> Function()? readFileBytes;
 
   /// Language code the results should be translated into (ar, en, fr, es, de, it).
   /// Null keeps the language that was spoken.

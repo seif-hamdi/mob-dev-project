@@ -26,11 +26,14 @@ class ServerAnalysisService implements AnalysisService {
   @override
   Future<void> run(String meetingId, ImportRequest req) async {
     try {
+      final readFileBytes = req.readFileBytes;
       final form = FormData.fromMap({
         // Audio and .txt transcripts both go in the same field; the server
         // tells them apart by the file extension.
         if (req.text != null)
           'transcript': req.text
+        else if (readFileBytes != null)
+          'file': MultipartFile.fromBytes(await readFileBytes(), filename: req.fileName)
         else
           'file': await MultipartFile.fromFile(req.path, filename: req.fileName),
         if (req.targetLanguage != null) 'target_language': req.targetLanguage,
@@ -108,6 +111,10 @@ class ServerAnalysisService implements AnalysisService {
 
 /// Server error codes -> sentences a person can act on.
 String friendlyError(String? code, String? message) => switch (code) {
+      'invalid_audio' when message == 'ffmpeg is not installed on the server' =>
+        'The server cannot find ffmpeg. Check its installation and restart the backend.',
+      'invalid_audio' when message == 'audio conversion timed out' =>
+        'Audio conversion timed out. Try a shorter recording.',
       'invalid_audio' => 'This audio file could not be read.',
       'empty_transcript' => 'Nothing was said in this file.',
       'invalid_llm_output' => 'The AI gave an unreadable answer. Try again.',

@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart' show Scrollable;
+import 'package:flutter/widgets.dart' show Navigator, Scrollable;
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart' show Icons;
@@ -9,8 +9,10 @@ import 'package:rembo/data/analysis_service.dart';
 import 'package:rembo/data/models.dart';
 import 'package:rembo/data/repository.dart';
 import 'package:rembo/data/sample_data.dart';
+import 'package:rembo/features/recording/recording_screen.dart';
 import 'package:rembo/providers.dart';
 import 'package:rembo/router.dart';
+import 'package:rembo/widgets/common.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<InMemoryMeetingRepository> boot(WidgetTester t, {bool samples = true}) async {
@@ -47,6 +49,38 @@ Future<void> loadFonts() async {
 
 void main() {
   setUpAll(loadFonts);
+  testWidgets('a stopped recording waits for review and a connected server', (t) async {
+    final repo = await boot(t, samples: false);
+    await t.tap(find.text('Import a meeting'));
+    await t.pump(const Duration(milliseconds: 500));
+    await t.pump(const Duration(milliseconds: 500));
+    await t.tap(find.text('Record a meeting'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 500));
+    Navigator.of(t.element(find.byType(RecordingScreen))).pop('meeting.m4a');
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 500));
+    await t.pump(const Duration(milliseconds: 500));
+    expect(find.text('Meeting name'), findsOneWidget);
+    expect(find.text('Cassette colour'), findsOneWidget);
+    expect(find.textContaining('Results in:'), findsOneWidget);
+    final submit = find.widgetWithText(PrimaryButton, 'Transcribe and summarise');
+    expect(t.widget<PrimaryButton>(submit).onTap, isNull);
+    expect(await repo.isEmpty(), isTrue);
+    final container = ProviderScope.containerOf(t.element(find.byType(RemboApp)));
+    await container.read(serverUrlProvider.notifier).set('http://localhost:8001');
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 500));
+    expect(t.widget<PrimaryButton>(submit).onTap, isNotNull);
+    await t.ensureVisible(find.text('Transcribe and summarise'));
+    await t.pump(const Duration(milliseconds: 300));
+    await t.tap(find.text('Transcribe and summarise'));
+    await t.pump();
+    expect((await repo.watchAll().first).single.audioPath, 'meeting.m4a');
+    await t.pump(const Duration(milliseconds: 500));
+    await t.pump(const Duration(milliseconds: 500));
+  });
+
   testWidgets('meetings list shows the latest meeting and its stats', (t) async {
     await boot(t);
     expect(find.text('Client call: launch dates'), findsOneWidget);

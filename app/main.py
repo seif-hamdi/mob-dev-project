@@ -4,6 +4,7 @@ import shutil
 from pathlib import Path
 
 from fastapi import BackgroundTasks, Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
 
 from . import jobs
 from .config import settings
@@ -13,6 +14,11 @@ from .services.languages import SUPPORTED
 from .services.text import decode_text, subtitle_to_text
 
 app = FastAPI(title="MeetingAI API", version="0.2.0")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origin_regex=r"https?://(?:localhost|127\.0\.0\.1)(?::\d+)?",
+    allow_methods=["GET", "POST"],
+)
 
 TEXT_EXT = {".txt", ".md"}
 SUBTITLE_EXT = {".srt", ".vtt"}
