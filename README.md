@@ -10,7 +10,7 @@ The project has two parts that talk to each other over HTTP:
 Developed by **Seifeddine Hamdi**, **Aziza Bellanes** and **Mohamed Yassin Ghaoui**.
 
 ## Demo
- (also on [Google Drive](https://drive.google.com/file/d/1hl_CwiMIUNzH8zvV1sWE2gxfM07YspxF/view?usp=sharing))
+
 
 https://github.com/user-attachments/assets/57583ffc-7b2b-41c7-9db4-8acac33c5c6b
 
