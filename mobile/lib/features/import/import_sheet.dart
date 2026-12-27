@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,13 +10,18 @@ import 'package:path_provider/path_provider.dart';
 import '../../core/theme.dart';
 import '../../data/analysis_service.dart';
 import '../../data/models.dart';
+import '../../data/recording_file.dart' if (dart.library.js_interop) '../../data/recording_file_web.dart';
 import '../../providers.dart';
 import '../../widgets/cassette.dart';
 import '../../widgets/common.dart';
+import '../recording/recording_screen.dart';
 
 Future<void> showImportSheet(BuildContext context) => showModalBottomSheet<void>(
       context: context,
+      // Both the empty-state button and the floating + must cover the tab bar.
+      useRootNavigator: true,
       isScrollControlled: true,
+      enableDrag: false,
       useSafeArea: true,
       backgroundColor: RemboColors.of(context).bg,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
@@ -32,6 +37,9 @@ class ImportSheet extends ConsumerStatefulWidget {
 
 class _ImportSheetState extends ConsumerState<ImportSheet> {
   PlatformFile? _file;
+  String? _recording;
+  bool _submitting = false;
+  bool _confirming = false;
   String? _pasted; // text typed or pasted instead of a file
   String _suggested = ''; // the name proposed from the file name; unchanged = let the server title it
   int _bytes = 0;
@@ -99,20 +107,73 @@ class _ImportSheetState extends ConsumerState<ImportSheet> {
     });
   }
 
+  Future<void> _record() async {
+    final path = await Navigator.of(context).push<String>(
+      MaterialPageRoute(builder: (_) => const RecordingScreen(), fullscreenDialog: true),
+    );
+    if (path == null) return;
+    if (!mounted) {
+      await discardRecording(path);
+      return;
+    }
+    setState(() {
+      _recording = path;
+      _kind = ImportKind.audio;
+      _suggested = 'Recorded meeting';
+      _name.text = _suggested;
+    });
+  }
+
+  Future<void> _leave({required bool close}) async {
+    if (_submitting || _confirming) return;
+    final recording = _recording;
+    if (recording != null) {
+      _confirming = true;
+      final discard = await confirmDiscard(context);
+      _confirming = false;
+      if (!mounted || !discard) return;
+      await discardRecording(recording);
+      if (!mounted) return;
+    }
+    if (close) {
+      Navigator.of(context).pop();
+    } else {
+      setState(() {
+        _recording = null;
+        _file = null;
+        _pasted = null;
+      });
+    }
+  }
+
   Future<void> _start() async {
+    if (_submitting) return;
+    setState(() => _submitting = true);
+    try {
+      await _submit();
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _submitting = false);
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not save the meeting. Try again.')));
+    }
+  }
+
+  Future<void> _submit() async {
     final f = _file;
-    final path = f == null || kIsWeb ? '' : await _localPath(f);
+    final recording = _recording;
+    final path = recording ?? (f == null || kIsWeb ? '' : await _localPath(f));
+    final recordingName = kIsWeb ? 'recording.webm' : 'recording.m4a';
     if (!mounted) return;
     final id = await ref.read(meetingActionsProvider).startImport(ImportRequest(
           kind: _kind!,
           path: path,
-          fileName: f?.name ?? 'pasted.txt',
-          readFileBytes: kIsWeb ? f?.readAsBytes : null,
+          fileName: recording != null ? recordingName : f?.name ?? 'pasted.txt',
+          readFileBytes: !kIsWeb ? null : recording != null ? () => readRecording(recording) : f?.readAsBytes,
           text: _pasted,
           autoTitle: _name.text.trim() == _suggested,
           name: _name.text.trim().isEmpty ? 'Untitled meeting' : _name.text.trim(),
           cassette: _cassette,
-          sizeBytes: _bytes,
+          sizeBytes: recording == null ? _bytes : null,
           targetLanguage: ref.read(targetLanguageProvider).isEmpty ? null : ref.read(targetLanguageProvider),
         ));
     if (!mounted) return;
@@ -137,7 +198,18 @@ class _ImportSheetState extends ConsumerState<ImportSheet> {
   @override
   Widget build(BuildContext context) {
     final c = RemboColors.of(context);
-    final picking = _file == null && _pasted == null;
+    final picking = _file == null && _pasted == null && _recording == null;
+    final needsServer = _recording != null && ref.watch(serverUrlProvider).isEmpty;
+    return PopScope(
+      canPop: _recording == null && !_submitting,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped) _leave(close: true);
+      },
+      child: _sheet(context, c, picking, needsServer),
+    );
+  }
+
+  Widget _sheet(BuildContext context, RemboColors c, bool picking, bool needsServer) {
     return Padding(
       padding: EdgeInsets.fromLTRB(24, 10, 24, 24 + MediaQuery.viewInsetsOf(context).bottom),
       child: SingleChildScrollView(
@@ -155,11 +227,13 @@ class _ImportSheetState extends ConsumerState<ImportSheet> {
                 child: Text(picking ? 'Import a meeting' : 'Check the details',
                     style: archivo(23, weight: 680, letterSpacing: -.5)),
               ),
-              RoundButton(icon: Icons.close_rounded, label: 'Close', onTap: () => Navigator.of(context).pop()),
+              RoundButton(icon: Icons.close_rounded, label: 'Close', onTap: () => _leave(close: true)),
             ]),
             if (picking) ...[
               const SizedBox(height: 10),
-              _Option(Icons.graphic_eq_rounded, 'Audio recording', 'MP3, M4A or WAV', () => _pick(ImportKind.audio)),
+              if (kIsWeb || defaultTargetPlatform == TargetPlatform.android)
+                _Option(Icons.mic_rounded, 'Record a meeting', 'Use your microphone', _record),
+              _Option(Icons.graphic_eq_rounded, 'Import audio', 'MP3, M4A or WAV', () => _pick(ImportKind.audio)),
               _Option(Icons.notes_rounded, 'Transcript file', 'TXT, MD, SRT or VTT', () => _pick(ImportKind.transcript)),
               _Option(Icons.content_paste_rounded, 'Paste text', 'Type or paste the transcript', _paste),
               Padding(
@@ -176,18 +250,18 @@ class _ImportSheetState extends ConsumerState<ImportSheet> {
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(_file?.name ?? 'Pasted text', maxLines: 1, overflow: TextOverflow.ellipsis, style: archivo(16, weight: 620)),
-                      Text(_pasted != null ? '${_pasted!.length} characters' : _size(_bytes), style: archivo(14.5, color: c.ink2)),
+                      Text(_recording != null ? 'Your recording' : _file?.name ?? 'Pasted text',
+                          maxLines: 1, overflow: TextOverflow.ellipsis, style: archivo(16, weight: 620)),
+                      Text(_recording != null ? (kIsWeb ? 'In this tab' : 'On this device')
+                          : _pasted != null ? '${_pasted!.length} characters' : _size(_bytes),
+                          style: archivo(14.5, color: c.ink2)),
                     ]),
                   ),
                   TapScale(
-                    onTap: () => setState(() {
-                      _file = null;
-                      _pasted = null;
-                    }),
+                    onTap: () => _leave(close: false),
                     child: Padding(
                       padding: const EdgeInsets.all(12),
-                      child: Text('Change', style: archivo(14.5, weight: 600, color: c.ink2)),
+                      child: Text(_recording != null ? 'Discard' : 'Change', style: archivo(14.5, weight: 600, color: c.ink2)),
                     ),
                   ),
                 ]),
@@ -233,10 +307,16 @@ class _ImportSheetState extends ConsumerState<ImportSheet> {
                     ),
                   ),
               ]),
+              if (_recording != null) ...[
+                const SizedBox(height: 12),
+                _LanguageLine(),
+                _ServerLine(),
+                if (needsServer) const Text('Connect to a server to transcribe this recording.'),
+              ],
               const SizedBox(height: 24),
               PrimaryButton(
                 label: _kind == ImportKind.audio ? 'Transcribe and summarise' : 'Summarise',
-                onTap: _start,
+                onTap: _submitting || needsServer ? null : _start,
               ),
             ],
           ],
